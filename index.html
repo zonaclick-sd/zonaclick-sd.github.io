@@ -11,6 +11,11 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#c82168">
 <link rel="icon" href="img/logo-t.png">
+<link rel="manifest" id="mf" href="manifest.json">
+<link rel="apple-touch-icon" id="ati" href="img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script>if(location.hash==="#admin"||/app=admin/.test(location.search)){document.getElementById("mf").href="manifest-admin.json";document.getElementById("ati").href="img/adm-192.png";document.title="ZC Pedidos"}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Fredoka:wght@500;600;700&family=Gochi+Hand&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
@@ -1456,12 +1461,13 @@ const useSnap=()=>{if(!live){loadSnap().then(L=>{if(live&&!fsEmpty)return;if(!L.
 const timer=setTimeout(useSnap,8000);
 draw();
 let authReady=false,admSubs=[];
-const chime=()=>{try{const C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)());const t=C.currentTime;[[880,0],[1175,.18],[1568,.36]].forEach(([f,d])=>{const o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.5);o.connect(g).connect(C.destination);o.start(t+d);o.stop(t+d+.55)})}catch(e){}};
-let alO=null,ttl0=document.title,ttlT=0;
-function newOrderAlert(o){alO=o;$('newAlT').textContent=`🔔 ¡Nuevo pedido! ${o.c} · ${o.cn||''} · ${usd(pTot(o))}`;$('newAl').hidden=false;chime();setTimeout(chime,1600);
+const chime=()=>{try{const C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)());const t=C.currentTime;[[880,0],[1175,.16],[1568,.32],[1175,.62],[1568,.78],[2093,.94]].forEach(([f,d])=>{const o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.6,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.5);o.connect(g).connect(C.destination);o.start(t+d);o.stop(t+d+.55)})}catch(e){}};
+let alO=null,ttl0=document.title,ttlT=0,ringT=0;
+document.addEventListener('pointerdown',()=>{try{const C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)());if(C.state==='suspended')C.resume()}catch(e){}},{passive:true});
+function newOrderAlert(o){alO=o;$('newAlT').textContent=`🔔 ¡Nuevo pedido! ${o.c} · ${o.cn||''} · ${usd(pTot(o))}`;$('newAl').hidden=false;clearInterval(ringT);let rn=0;chime();ringT=setInterval(()=>{if(++rn>40||$('newAl').hidden){clearInterval(ringT);return}chime()},3000);try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}
   clearInterval(ttlT);let k=0;ttlT=setInterval(()=>{document.title=(k++%2)?ttl0:'🔔 Nuevo pedido';},1000);
   try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification('Nuevo pedido '+o.c,{body:(o.cn||'')+' · '+usd(pTot(o)),icon:'img/logo-t.png',tag:o.id});n.onclick=()=>{window.focus();location.hash='p='+o.id}}}catch(e){}}
-const alStop=()=>{$('newAl').hidden=true;clearInterval(ttlT);document.title=ttl0};
+const alStop=()=>{$('newAl').hidden=true;clearInterval(ttlT);clearInterval(ringT);document.title=ttl0};
 $('newAlX').onclick=alStop;$('newAlGo').onclick=()=>{alStop();if(alO)location.hash='p='+alO.id};
 function startAdmin(){if(admSubs.length)return;isAdmin=true;assets={upload:async f=>({id:await shrink(f)})};let first=true;
   admSubs.push(db.collection('aliados').onSnapshot(s=>{A=s.docs.map(d=>({id:d.id,...d.data()}));drawAdmin()},()=>{}));
