@@ -648,7 +648,7 @@ body.adm .nav{justify-content:flex-end}
     <p class="note" style="margin:-6px 0 0">Abre <a href="https://www.google.com/maps/@-0.2530,-79.1754,14z" target="_blank" rel="noopener">Google Maps</a>, mantén presionado el punto exacto de entrega, toca <b>Compartir</b> y pega el link aquí. Así el repartidor llega directo.</p>
     <label>Horario de entrega<select id="dHor"><option>8:00 a 11:00</option><option>11:00 a 14:00</option><option>14:00 a 17:00</option><option>17:00 a 21:00</option><option>Lo antes posible</option></select></label><p class="note hnote" style="margin:-4px 0 0;background:#fff6e5;border:1px solid #f3d9a4;border-radius:12px;padding:10px 12px;color:#6b4e16">⏰ <b>Importante:</b> la hora de entrega es aproximada. Puede variar por tráfico, clima u otros factores. Si necesitas que llegue a una hora exacta (por ejemplo, para una sorpresa), <b>elige una franja que termine al menos media hora antes</b>. Te confirmamos la hora por WhatsApp.</p></div>
   <p class="note" id="cNum"></p>
-  <div class="acts"><button type="button" class="sec" id="cClose">Seguir viendo</button><button class="pri" id="cSend" type="submit">Revisar y preparar pedido</button></div>
+  <div class="acts"><button type="button" class="sec" id="cClose">Seguir viendo</button><button class="pri" id="cSend" type="submit">Enviar pedido 💐</button></div>
   <a id="cLink" class="wa" hidden target="_blank" rel="noopener" href="#" style="font-size:18px;min-height:54px">Enviar pedido a Zona Click por WhatsApp</a>
 </form></dialog>
 
@@ -1097,7 +1097,7 @@ function drawCart(){
   b.textContent=`Mi pedido (${n})`;b.style.display=n&&!document.body.classList.contains('adm')?'block':'none';
   const tot=cart.reduce((a,c)=>a+c.n*c.precio,0);
   $('cartList').innerHTML=cart.length?cart.map((c,i)=>`<div class="ex" style="display:grid;gap:4px;padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.nombre)}</b><span>${c.pc?(c.precio?'+ '+usd(c.n*c.precio)+' extras':'Precio a confirmar'):usd(c.n*c.precio)}</span></div><span class="note">${esc(persTxt(c.pers).join(' · ')||'Sin personalizar')}</span><div class="qty"><button type="button" class="sec" data-m="${i}" aria-label="Quitar uno" style="min-height:36px;width:36px">−</button>${c.n}<button type="button" class="sec" data-p="${i}" aria-label="Agregar uno" style="min-height:36px;width:36px">+</button></div></div>`).join('')+`<div class="ex"><span>Total productos</span><b>${usd(tot)}${cart.some(c=>c.pc)?' + precio por confirmar':''}</b></div><p class="note">El envío se confirma por WhatsApp según el sector.</p>`:'<p>Tu pedido está vacío.</p>';
-  $('cSend').disabled=!cart.length;$('cLink').hidden=true;$('cSend').textContent='Revisar y preparar pedido';
+  $('cSend').disabled=!cart.length;$('cLink').hidden=true;$('cSend').textContent='Enviar pedido 💐';
   $('cNum').textContent=cart.length?'Tu pedido se guarda y te damos un link para enviarlo por WhatsApp a Zona Click (+'+waNum()+'). Luego puedes ver su estado en «Mis pedidos».':'';
 }
 function persTxt(z){if(!z)return[];const o=[];
@@ -1276,15 +1276,16 @@ const recClose=()=>{$('dRec').close()};$('recBack').onclick=$('recX').onclick=re
 $('recCopy').onclick=async()=>{try{await navigator.clipboard.writeText(fullText(recO));toast('Datos copiados')}catch(e){toast('No se pudo copiar')}};
 let sending=false;
 $('fCart').onsubmit=async e=>{e.preventDefault();if(!cart.length||sending)return;sending=true;$('cSend').disabled=true;$('cSend').textContent='Guardando tu pedido…';
+  let pre=null;try{if(waNum()){pre=window.open('','_blank');if(pre)pre.document.write('<meta name=viewport content="width=device-width"><body style="font-family:sans-serif;display:grid;place-items:center;height:90vh;color:#c82168;font-size:20px;text-align:center">Abriendo WhatsApp de Zona Click… 💐</body>')}}catch(err){pre=null}
   const O=buildOrder();O.id=O.c+'-'+rid(10);O.est='Nuevo';O.pag='Pendiente';let url='',saved=false;
   if(fb){try{await Promise.race([fb.doc('pedidos/'+O.id).set(toFS(O)),new Promise((_,rj)=>setTimeout(()=>rj(new Error('tiempo')),12000))]);saved=true;url=SITE_URL+'#p='+O.id;misAdd(O)}catch(err){console.error(err)}}
   if(!saved){delete O.id;delete O.est;delete O.pag;try{url=ART_URL+'#r-'+await packO(O)}catch(err){url=''}}
   sending=false;$('cSend').disabled=false;
-  const u=waLink(url?shortText(O,url):fullText(O));$('cLink').href=u;$('cLink').hidden=false;recUrl=url;try{showRec(O,true)}catch(err){console.error(err)}if(saved){cart=[];saveCart();$('dCart').close();if(recUnsub)recUnsub();recUnsub=fb.doc('pedidos/'+O.id).onSnapshot(sn=>{if(!sn.exists||!$('dRec').open||!recO||recO.c!==O.c)return;const o=fromFS(sn.data(),sn.id);if(o.est!==recO.est)showRec(o,true)},()=>{})}
+  const u=waLink(url?shortText(O,url):fullText(O));try{if(pre&&!pre.closed)pre.location.href=u}catch(err){}$('cLink').href=u;$('cLink').hidden=false;recUrl=url;try{showRec(O,true)}catch(err){console.error(err)}if(saved){cart=[];saveCart();$('dCart').close();if(recUnsub)recUnsub();recUnsub=fb.doc('pedidos/'+O.id).onSnapshot(sn=>{if(!sn.exists||!$('dRec').open||!recO||recO.c!==O.c)return;const o=fromFS(sn.data(),sn.id);if(o.est!==recO.est)showRec(o,true)},()=>{})}
   $('cSend').textContent='Pedido listo ✓';confetti(180);clickySay('rosa','¡Pedido listo! Envíalo y nosotros hacemos la magia.');$('cLink').scrollIntoView({block:'nearest'});$('cLink').focus()};
 const envUpd=()=>{const el=$('envZ'),tv=document.querySelector('input[name=tv]:checked')?.value||'u',pz=envPr(),tot=cart.reduce((a,c)=>a+c.n*c.precio,0);$('tvU').textContent=usd(pz.u);$('tvR').textContent=usd(pz.r);el.hidden=false;if(tv==='v'){el.classList.remove('ok');el.innerHTML='🚗 La entrega en vehículo tiene otro valor. Te lo confirmamos por WhatsApp.';return}const p=tv==='u'?pz.u:pz.r;el.classList.add('ok');el.innerHTML=`🚚 Envío: <b>${usd(p)}</b> · Total con envío: <b>${usd(tot+p)}</b>`};
 $('dSec').addEventListener('input',envUpd);document.querySelectorAll('input[name=tv]').forEach(r=>r.addEventListener('change',()=>{envUpd();$('cLink').hidden=true}));$('cart').addEventListener('click',()=>{$('secL').innerHTML=zonas().flatMap(z=>z.s).map(x=>`<option value="${esc(x)}">`).join('');envUpd()});
-for(const i of ['cName','cTel','rName','rTel','dSec','dFec','dDir','dHor','rAnon','dMap'])$(i).addEventListener('input',()=>{$('cLink').hidden=true;$('cSend').textContent='Revisar y preparar pedido'});
+for(const i of ['cName','cTel','rName','rTel','dSec','dFec','dDir','dHor','rAnon','dMap'])$(i).addEventListener('input',()=>{$('cLink').hidden=true;$('cSend').textContent='Enviar pedido 💐'});
 try{const t=new Date();$('dFec').min=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}catch(e){}
 $('cartList').onclick=e=>{const m=e.target.closest('[data-m]'),p=e.target.closest('[data-p]');
   if(m){const c=cart[+m.dataset.m];c.n--;if(c.n<=0)cart.splice(+m.dataset.m,1)}else if(p)cart[+p.dataset.p].n++;else return;saveCart()};
