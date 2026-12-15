@@ -849,7 +849,7 @@ function drawRevs(){const v=RV.filter(r=>r.visible!==false).sort((a,b)=>String(b
   $('revs').innerHTML=v.map(r=>`<article class="rev"><div class="st" aria-label="${+r.estrellas||5} de 5 estrellas">${stars(+r.estrellas||5)}</div><q>${esc(r.texto)}</q>${r.foto?`<img src="${blob(r.foto)}" alt="Foto compartida por ${esc(r.nombre)}" loading="lazy">`:''}
     <div class="who"><span class="av">${esc(String(r.nombre||'?').trim()[0]||'?').toUpperCase()}</span><div><b>${esc(r.nombre)}</b><small>${r.producto?'Compró: '+esc(r.producto)+' · ':''}${r.fecha?esc(r.fecha.split('-').reverse().join('/')):''}</small></div></div>${r.fuente?`<span class="src">Vía ${esc(r.fuente)}</span>`:''}</article>`).join('')}
 let pers={};
-const TONE={'palo':['#d9a5a8','#ecc5c4'],'tiffany':['#81d8d0','#5cc8bf'],'coral':['#ff7f6a','#ff9b85'],'bicolor':['#d0103a','#ffffff'],'arco':['#e53950','#ffd54f','#64b5f6','#b39ddb','#ffa04d','#66bb6a'],'navide':['#c8102e','#ffffff','#1b5e20'],'pastel':['#f8bbd0','#f48fb1'],'intenso':['#b0002a','#d0103a'],'rojo':['#c8102e','#e53950'],'roja':['#c8102e','#e53950'],'rosad':['#f06292','#f8a5c2'],'blanc':['#ffffff','#f3eee8'],'lila':['#b39ddb','#9575cd'],'morad':['#7e57c2','#9575cd'],'amarill':['#ffd54f','#ffb300'],'azul':['#64b5f6','#1e88e5'],'naranj':['#ffa04d','#ff7a1a'],'fucsia':['#e0187a','#ff4fa3'],'dorad':['#d4a017','#f1c84b'],'plate':['#c3cad4','#9aa3ae'],'negr':['#2b2b2b','#444'],'verde':['#66bb6a','#43a047'],'durazno':['#ffb59a','#ff9e80'],'mixto':['#e53950','#ffd54f','#b39ddb','#f06292','#64b5f6','#ffa04d']};
+const TONE={'palo':['#e4b1b4','#efc9c9'],'tiffany':['#81d8d0','#5cc8bf'],'coral':['#ff7f6a','#ff9b85'],'bicolor':['#d0103a','#ffffff'],'arco':['#e53950','#ffd54f','#64b5f6','#b39ddb','#ffa04d','#66bb6a'],'navide':['#c8102e','#ffffff','#1b5e20'],'pastel':['#f8bbd0','#f48fb1'],'intenso':['#b0002a','#d0103a'],'rojo':['#c8102e','#e53950'],'roja':['#c8102e','#e53950'],'rosad':['#f06292','#f8a5c2'],'blanc':['#ffffff','#f3eee8'],'lila':['#b39ddb','#9575cd'],'morad':['#7e57c2','#9575cd'],'amarill':['#ffd54f','#ffb300'],'azul':['#64b5f6','#1e88e5'],'naranj':['#ffa04d','#ff7a1a'],'fucsia':['#e0187a','#ff4fa3'],'dorad':['#d4a017','#f1c84b'],'plate':['#c3cad4','#9aa3ae'],'negr':['#2b2b2b','#444'],'verde':['#66bb6a','#43a047'],'durazno':['#ffb59a','#ff9e80'],'mixto':['#e53950','#ffd54f','#b39ddb','#f06292','#64b5f6','#ffa04d']};
 const colOf=(name,def)=>{const n=String(name||'').toLowerCase();for(const k in TONE)if(n.includes(k))return TONE[k];return def};
 const cut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t};
 const wrap2=(t,n)=>{const w=String(t||'').split(/\s+/);let a='',b='';for(const x of w){if((a+' '+x).trim().length<=n&&!b)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return[a,cut(b,n)]};
@@ -983,13 +983,13 @@ function drawRibbon(x,{cx,cy,w,ang=0,col='#c82168',txt='',bend=.06}){const t=w*.
   let g=x.createLinearGradient(0,top,0,top+t*1.9);g.addColorStop(0,lt);g.addColorStop(.22,col);g.addColorStop(.55,shade(col,-.08));g.addColorStop(1,dk);x.fillStyle=g;x.globalAlpha=.85;x.fillRect(-w,-w,2*w,2*w);x.globalAlpha=1;
   g=x.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.12,'rgba(0,0,0,.05)');g.addColorStop(.35,'rgba(255,255,255,.14)');g.addColorStop(.5,'rgba(255,255,255,.04)');g.addColorStop(.7,'rgba(255,255,255,.12)');g.addColorStop(.88,'rgba(0,0,0,.05)');g.addColorStop(1,'rgba(0,0,0,.35)');x.fillStyle=g;x.fillRect(-w,-w,2*w,2*w);
   x.beginPath();P.forEach((p,i)=>x[i?'lineTo':'moveTo'](p[0],p[1]-t*.36));x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=Math.max(1,t*.05);x.stroke();x.restore();
-  if(txt){const lum0=lum(col),hs=hex2hsl(col),isGold=hs[0]>.08&&hs[0]<.19&&hs[1]>.3,isSil=hs[1]<.18&&lum0>.5&&lum0<=.82,gold=lum0<.82&&!isGold&&!isSil,ink=lum0>.82?'#6b4a12':isGold?'#ffffff':'#2f2f36';
-    let fs=t*.5;x.font=`700 ${fs}px Montserrat,"DM Sans",sans-serif`;const full='♥ '+txt;let tw=x.measureText(full).width;if(tw>w*.8){fs*=w*.8/tw;x.font=`700 ${fs}px Montserrat,"DM Sans",sans-serif`;tw=x.measureText(full).width}
+  if(txt){const lum0=lum(col),hs=hex2hsl(col),isGold=hs[0]>.08&&hs[0]<.19&&hs[1]>.3,gold=false,ink=isGold?'#3d2a00':lum0>.82?'#25212c':lum0>.5?'#5b1f30':'#ffffff';
+    let fs=t*.6;x.font=`800 ${fs}px Montserrat,"DM Sans",Arial,sans-serif`;const full='♥ '+txt;let tw=x.measureText(full).width;if(tw>w*.84){fs*=w*.84/tw;x.font=`800 ${fs}px Montserrat,"DM Sans",Arial,sans-serif`;tw=x.measureText(full).width}
     let len=0;const seg=[0];for(let i=1;i<=N;i++){len+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);seg.push(len)}
     const at=d=>{let i=1;while(i<N&&seg[i]<d)i++;const f=(d-seg[i-1])/((seg[i]-seg[i-1])||1);return[[P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f],Math.atan2(P[i][1]-P[i-1][1],P[i][0]-P[i-1][0])]};
     let d=(len-tw)/2;x.textBaseline='middle';
     for(const ch of full){const cw=x.measureText(ch).width,[p,r]=at(d+cw/2);x.save();x.translate(p[0],p[1]+fs*.05);x.rotate(r);
-      if(gold){const gg=x.createLinearGradient(0,-fs/2,0,fs/2);gg.addColorStop(0,'#fff3b0');gg.addColorStop(.45,'#e8c25a');gg.addColorStop(.55,'#b8862b');gg.addColorStop(1,'#f3d77a');x.fillStyle=gg;x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=fs*.06;x.shadowOffsetY=fs*.03}else{x.fillStyle=ink;if(isGold){x.shadowColor='rgba(90,50,0,.55)';x.shadowBlur=fs*.08;x.shadowOffsetY=fs*.03}}
+      if(gold){const gg=x.createLinearGradient(0,-fs/2,0,fs/2);gg.addColorStop(0,'#fff3b0');gg.addColorStop(.45,'#e8c25a');gg.addColorStop(.55,'#b8862b');gg.addColorStop(1,'#f3d77a');x.fillStyle=gg;x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=fs*.06;x.shadowOffsetY=fs*.03}else{x.fillStyle=ink}
       x.fillText(ch,-cw/2,0);x.restore();d+=cw}}
   x.restore()}
 /* Tarjeta en porta-tarjetas transparente, con sombra real */
@@ -1026,8 +1026,8 @@ async function paintPhoto(cv,url,env,cinta,zone,ov){let src;try{src=await loadPx
   if(ov.frase||ov.cinta)drawRibbon(x,{cx:fx,cy:ry,w:rw,col:ov.cintaCol,txt:ov.frase,ang:0,bend:.05});
   if(ov.extras&&ov.extras.length){x.save();x.font=`700 ${Math.round(S*.032)}px "DM Sans",sans-serif`;let yy=H-S*.04;for(const e of ov.extras.slice().reverse()){const t='+ '+e,tw=x.measureText(t).width,pad=S*.02,bh=S*.055;x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.roundRect(S*.03,yy-bh,tw+pad*2,bh,bh/2);x.fill();x.fillStyle='#25212c';x.textBaseline='middle';x.fillText(t,S*.03+pad,yy-bh/2);yy-=bh+S*.015}x.restore()}}
 function drawRibbonPv(){const t=fraseOk($('cFr').value),n=t?t.split(' ').length:0,c=colOf(pers.cinta,['#c82168'])[0];$('cFrN').textContent=n+'/5 palabras · así se imprimirá en tu cinta';
-  let cv=$('cFrPv').querySelector('canvas');if(!cv){$('cFrPv').innerHTML='<canvas width="800" height="230" style="width:100%;display:block" role="img" aria-label="Vista previa de la cinta"></canvas>';cv=$('cFrPv').querySelector('canvas')}
-  const x=cv.getContext('2d');x.clearRect(0,0,800,230);drawRibbon(x,{cx:400,cy:120,w:560,col:c,txt:t||'Tu frase aquí',ang:0,bend:.07})}
+  let cv=$('cFrPv').querySelector('canvas');if(!cv){$('cFrPv').innerHTML='<canvas width="1200" height="345" style="width:100%;display:block" role="img" aria-label="Vista previa de la cinta"></canvas>';cv=$('cFrPv').querySelector('canvas')}
+  const x=cv.getContext('2d');x.setTransform(1.5,0,0,1.5,0,0);x.clearRect(0,0,800,230);drawRibbon(x,{cx:400,cy:120,w:560,col:c,txt:t||'Tu frase aquí',ang:0,bend:.07})}
 async function drawPv(){if(!det)return;const z={...pers,para:$('tPara').value.trim(),de:$('tDe').value.trim(),msg:$('tMsg').value.trim(),globo:$('gTxt').value.trim(),frase:fraseOk($('cFr').value)};const ph=photoFor(det);
   $('envNote').textContent='Papel coreano con borde dorado. Preparamos tu arreglo con el tono que elijas y lo verás marcado en la foto.';
   $('pvNote').textContent=ph?'Foto real del arreglo. Tu cinta y tu tarjeta se ven en sus propias secciones. El arreglo final puede variar un poco según disponibilidad.':'Boceto ilustrativo: aún no hay foto real de este producto. El arreglo real puede variar según disponibilidad.';
@@ -1541,7 +1541,7 @@ try{placeStickers();headStickers();heroMark()}catch(e){}
    st.querySelector('.ckx').onclick=stop;st.querySelector('button.ckm').onclick=()=>{talk();try{$('ramos').scrollIntoView({behavior:'smooth'})}catch(e){}}},1200);
  window.__ckStop=stop}
 $('dDet').addEventListener('input',()=>{try{pbarUpd()}catch(e){}});$('dDet').addEventListener('click',()=>setTimeout(()=>{try{pbarUpd()}catch(e){}},0));
-setTimeout(()=>{try{headStickers();heroMark()}catch(e){}},1500);
+setTimeout(()=>{try{headStickers();heroMark()}catch(e){}},1500);try{document.fonts.load('800 30px Montserrat').then(()=>{try{if($('dDet').open)drawRibbonPv()}catch(e){}})}catch(e){}
 }
 </script>
 </body>
