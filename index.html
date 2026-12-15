@@ -1346,7 +1346,8 @@ $('peDel').onclick=async()=>{const o=editPed;if(!o)return;if($('peDel').dataset.
   try{await db.doc('pedidos/'+(o.id||o.c)).delete();$('dPed').close();toast('Pedido eliminado')}catch(err){toast('No se pudo eliminar: '+(err.message||err))}finally{$('peDel').dataset.sure='';$('peDel').textContent='Eliminar'}};
 $('dPed').addEventListener('close',()=>{$('peDel').dataset.sure='';$('peDel').textContent='Eliminar'});
 $('recEdit').onclick=()=>{if(recO&&PED.find(x=>x.c===recO.c)){$('dRec').close();pedEdit(recO.c)}};
-$('recOk').onclick=async e=>{const o=recO&&(PED.find(x=>x.id===recO.id)||recO);if(!o||!waTo(o.ct))e.preventDefault();if(!o)return;try{const n={...o,est:'Confirmado',confirmado:Date.now()};await pedSave(n);toast('Pedido '+o.c+' confirmado ✅');showRec(n,false,true)}catch(err){toast('No se pudo confirmar: '+(err.message||err))}};
+$('cPago').addEventListener('change',async()=>{if(!db||!isAdmin)return;try{await db.doc('avisos/_pago').set({t:$('cPago').value.trim()});toast('Datos de pago guardados ✅')}catch(err){toast('No se pudieron guardar los datos de pago: '+(err.message||err))}});
+$('recOk').onclick=async e=>{const o=recO&&(PED.find(x=>x.id===recO.id)||recO);try{const w2=o&&waTo(o.ct);if(w2)e.currentTarget.href='https://api.whatsapp.com/send?phone='+w2+'&text='+encodeURIComponent(msgFor(o,'Confirmado'))}catch(err){}if(!o||!waTo(o.ct))e.preventDefault();if(!o)return;if(!(AV&&AV._pago&&AV._pago.t))setTimeout(()=>toast('⚠️ Aún no hay datos de pago guardados. Ve a Portada y ajustes → Datos para el pago'),300);try{const n={...o,est:'Confirmado',confirmado:Date.now()};await pedSave(n);toast('Pedido '+o.c+' confirmado ✅');showRec(n,false,true)}catch(err){toast('No se pudo confirmar: '+(err.message||err))}};
 try{drawPed()}catch(e){}
 let CLI=[],AV={},rFil='Próximos',cQ='',editCli=null;
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
