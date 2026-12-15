@@ -341,6 +341,9 @@ main h2,section h2,#dDet h2,#dCart h2{font-family:var(--fun);font-weight:700;let
 .seedbox[hidden]{display:none}
 .alogout{margin-left:auto}
 .tbadge.new{background:#1f8f4e}
+.nav .ghost{white-space:nowrap}
+body.adm .nav a,body.adm #fab,body.adm #ann,body.adm .clicky{display:none!important}
+body.adm .nav{justify-content:flex-end}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
