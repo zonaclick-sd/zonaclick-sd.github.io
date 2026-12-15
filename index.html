@@ -546,7 +546,7 @@ body.adm .nav{justify-content:flex-end}
       <label>Extras con precio<textarea id="cExt" style="min-height:120px"></textarea></label>
       <label>Zonas de envío (una por línea: Nombre | precio | sectores separados por coma)<textarea id="cZon" style="min-height:120px" placeholder="Zona urbana | 3 | Centro, La Cadena, Los Rosales&#10;Zona 2 | 4 | Sector A, Sector B"></textarea></label>
       <label>Mensaje al cliente al confirmar el pedido. Puedes usar {cliente} {codigo} {productos} {entrega} {recibe} {direccion} {envio} {total} {pago} {link}<textarea id="cConf" style="min-height:220px"></textarea></label>
-      <label>Datos para el pago (banco, tipo y número de cuenta, titular, cédula). Solo los ves tú y van en el mensaje de confirmación<textarea id="cPago" style="min-height:90px" placeholder="Banco Pichincha · Ahorros 2200000000 · Nombre Apellido · C.I. 0000000000"></textarea></label>
+      <label>Datos para el pago (banco, tipo y número de cuenta, titular, cédula). Solo los ves tú y van en el mensaje de confirmación<textarea id="cPago" style="min-height:90px" placeholder="Banco Pichincha · Ahorros 2200000000 · Nombre Apellido · C.I. 0000000000"></textarea><b id="cPagoSt" style="display:block;margin-top:4px;font-size:13px"></b></label>
       <label>Texto de entrega (se muestra al pie)<input type="text" id="cEnt"></label>
       <div class="acts"><button class="pri" type="submit" id="cSave">Guardar</button></div>
     </form>
@@ -609,6 +609,7 @@ body.adm .nav{justify-content:flex-end}
   <p class="note" id="lgMsg" role="alert"></p>
   <div class="acts"><button type="button" class="sec" id="lgForgot">Olvidé mi clave</button><button type="button" class="sec" id="lgX">Volver a la tienda</button><button class="pri" type="submit" id="lgGo">Entrar</button></div>
 </form></dialog>
+<dialog id="dPago"><form class="dlg" id="fPago"><h2>💳 Falta poner tus cuentas</h2><p class="note">El mensaje de confirmación todavía no tiene tus datos para el pago. Pégalos aquí <b>una sola vez</b>: se guardan en tu panel (no se ven en la tienda) y saldrán en todos los mensajes.</p><textarea id="pgT" style="min-height:150px" placeholder="🏦 *Banco Pichincha* (Ahorros): 22…&#10;👤 Titular: … · C.I. …"></textarea><div class="acts"><button type="button" class="sec" id="pgSkip">Enviar sin cuentas</button><button type="submit" class="pri">Guardar y enviar ✅</button></div></form></dialog>
 <dialog id="dMis"><div class="dlg"><h2>Mis pedidos</h2>
   <p class="note">Aquí ves el estado de los pedidos que hiciste desde este celular o computadora. Se actualiza solo.</p>
   <div class="mis" id="misList"></div>
@@ -1350,8 +1351,11 @@ $('peDel').onclick=async()=>{const o=editPed;if(!o)return;if($('peDel').dataset.
   try{await db.doc('pedidos/'+(o.id||o.c)).delete();$('dPed').close();toast('Pedido eliminado')}catch(err){toast('No se pudo eliminar: '+(err.message||err))}finally{$('peDel').dataset.sure='';$('peDel').textContent='Eliminar'}};
 $('dPed').addEventListener('close',()=>{$('peDel').dataset.sure='';$('peDel').textContent='Eliminar'});
 $('recEdit').onclick=()=>{if(recO&&PED.find(x=>x.c===recO.c)){$('dRec').close();pedEdit(recO.c)}};
+const pgSt=()=>{const ok=!!(AV&&AV._pago&&AV._pago.t);$('cPagoSt').textContent=ok?'✅ Datos de pago guardados: ya salen en el mensaje de confirmación':'⚠️ Aún no hay datos de pago guardados';$('cPagoSt').style.color=ok?'#1f8f4e':'#c0392b'};
+$('fPago').onsubmit=e=>{e.preventDefault();const t=$('pgT').value.trim();if(!t){toast('Pega tus datos de pago primero');return}AV._pago={t};$('cPago').value=t;try{pgSt()}catch(_){}$('dPago').close();$('recOk').click();db.doc('avisos/_pago').set({t}).then(()=>toast('Datos de pago guardados ✅ Ya quedan para siempre')).catch(err=>toast('No se pudieron guardar tus datos: '+(err.message||err)))};
+$('pgSkip').onclick=()=>{$('dPago').close();window.__pgSkip=1;$('recOk').click()};
 $('cPago').addEventListener('change',async()=>{if(!db||!isAdmin)return;try{await db.doc('avisos/_pago').set({t:$('cPago').value.trim()});toast('Datos de pago guardados ✅')}catch(err){toast('No se pudieron guardar los datos de pago: '+(err.message||err))}});
-$('recOk').onclick=async e=>{const o=recO&&(PED.find(x=>x.id===recO.id)||recO);try{const w2=o&&waTo(o.ct);if(w2)e.currentTarget.href='https://api.whatsapp.com/send?phone='+w2+'&text='+encodeURIComponent(msgFor(o,'Confirmado'))}catch(err){}if(!o||!waTo(o.ct))e.preventDefault();if(!o)return;if(!(AV&&AV._pago&&AV._pago.t))setTimeout(()=>toast('⚠️ Aún no hay datos de pago guardados. Ve a Portada y ajustes → Datos para el pago'),300);try{const n={...o,est:'Confirmado',confirmado:Date.now()};await pedSave(n);toast('Pedido '+o.c+' confirmado ✅');showRec(n,false,true)}catch(err){toast('No se pudo confirmar: '+(err.message||err))}};
+$('recOk').onclick=async e=>{const o=recO&&(PED.find(x=>x.id===recO.id)||recO);try{const w2=o&&waTo(o.ct);if(w2)e.currentTarget.href='https://api.whatsapp.com/send?phone='+w2+'&text='+encodeURIComponent(msgFor(o,'Confirmado'))}catch(err){}if(o&&waTo(o.ct)&&!(AV&&AV._pago&&AV._pago.t)&&!window.__pgSkip){e.preventDefault();$('pgT').value='';$('dPago').showModal();return}window.__pgSkip=0;if(!o||!waTo(o.ct))e.preventDefault();if(!o)return;try{const n={...o,est:'Confirmado',confirmado:Date.now()};await pedSave(n);toast('Pedido '+o.c+' confirmado ✅');showRec(n,false,true)}catch(err){toast('No se pudo confirmar: '+(err.message||err))}};
 try{drawPed()}catch(e){}
 let CLI=[],AV={},rFil='Próximos',cQ='',editCli=null;
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1497,7 +1501,7 @@ function startAdmin(){if(admSubs.length)return;isAdmin=true;assets={upload:async
     if(!first)for(const ch of s.docChanges())if(ch.type==='added'&&!ch.doc.metadata.hasPendingWrites){const o=fromFS(ch.doc.data(),ch.doc.id);if((o.est||'Nuevo')==='Nuevo')newOrderAlert(o)}
     first=false;const nn=PED.filter(o=>(o.est||'Nuevo')==='Nuevo').length;$('pedN').hidden=!nn;$('pedN').textContent=nn;drawPed();drawRec();drawCli()},e=>{toast('No se pudieron leer los pedidos: '+(e.message||e))}));
   admSubs.push(db.collection('clientes').onSnapshot(s=>{CLI=s.docs.map(d=>({...d.data(),id:d.id}));drawRec();drawCli()},()=>{}));
-  admSubs.push(db.collection('avisos').onSnapshot(s=>{AV={};for(const d of s.docs)AV[d.id]=d.data();if(document.activeElement!==$('cPago'))$('cPago').value=(AV._pago&&AV._pago.t)||'';drawRec()},()=>{}));
+  admSubs.push(db.collection('avisos').onSnapshot(s=>{AV={};for(const d of s.docs)AV[d.id]=d.data();if(document.activeElement!==$('cPago'))$('cPago').value=(AV._pago&&AV._pago.t)||'';try{pgSt()}catch(_){}drawRec()},()=>{}));
   fillCfg();drawAdmin();drawRes();route()}
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('lgGo').disabled=true;$('lgMsg').textContent='Entrando…';
   try{try{const C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)());C.resume()}catch(e){}
