@@ -542,6 +542,7 @@ body.adm .nav{justify-content:flex-end}
       <label>Frases sugeridas para la tarjeta<textarea id="cFra"></textarea></label>
       <label>Extras con precio<textarea id="cExt" style="min-height:120px"></textarea></label>
       <label>Zonas de envío (una por línea: Nombre | precio | sectores separados por coma)<textarea id="cZon" style="min-height:120px" placeholder="Zona urbana | 3 | Centro, La Cadena, Los Rosales&#10;Zona 2 | 4 | Sector A, Sector B"></textarea></label>
+      <label>Mensaje al cliente al confirmar el pedido (usa {cliente} {codigo} {total} {link})<textarea id="cConf" style="min-height:110px"></textarea></label>
       <label>Texto de entrega (se muestra al pie)<input type="text" id="cEnt"></label>
       <div class="acts"><button class="pri" type="submit" id="cSave">Guardar</button></div>
     </form>
@@ -596,7 +597,7 @@ body.adm .nav{justify-content:flex-end}
 
 <dialog id="dRec" class="drec"><div class="dtop"><button type="button" class="dback" id="recBack">← Volver al catálogo</button><button type="button" class="dclose" id="recX" aria-label="Cerrar">✕</button></div>
 <div class="rbody" id="recBody"></div>
-<div class="racts"><a id="recSend" class="wa" target="_blank" rel="noopener" href="#">Enviar pedido a Zona Click por WhatsApp</a><a id="recWa" class="wa" target="_blank" rel="noopener" href="#" hidden>Escribir al cliente por WhatsApp</a><button type="button" class="pri" id="recOk" hidden>✅ Confirmar pedido</button><button type="button" class="pri" id="recEdit" hidden>Editar pedido</button><button type="button" class="sec" id="recCopy" hidden>Copiar todos los datos</button></div></dialog>
+<div class="racts"><a id="recSend" class="wa" target="_blank" rel="noopener" href="#">Enviar pedido a Zona Click por WhatsApp</a><a id="recWa" class="wa" target="_blank" rel="noopener" href="#" hidden>📲 Avisar al cliente su estado</a><a id="recOk" class="wa" target="_blank" rel="noopener" href="#" hidden>✅ Confirmar y avisar al cliente</a><button type="button" class="pri" id="recEdit" hidden>Editar pedido</button><button type="button" class="sec" id="recCopy" hidden>Copiar todos los datos</button></div></dialog>
 <dialog id="dLogin" class="dlogin"><form class="dlg" id="fLogin"><h2>Panel de Zona Click</h2>
   <p class="note">Solo para administración. Entra con tu correo y tu clave.</p>
   <label>Correo<input type="email" id="lgE" autocomplete="username" required></label>
@@ -753,6 +754,9 @@ const canAdmin=async()=>{try{await fb.collection('avisos').limit(1).get();return
 let fb=null,auth=null;
 try{firebase.initializeApp(FBCFG);fb=firebase.firestore();try{fb.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}auth=firebase.auth()}catch(e){console.error(e);fb=null;auth=null}
 const SITE_URL=location.origin+location.pathname;
+const CONFDEF='Hola {cliente} 🌸 ¡Tu pedido {codigo} en Zona Click está confirmado! ✅\nTotal: {total}\nAquí puedes ver tu pedido y su estado: {link}\nPara reservarlo, envíanos por este chat el comprobante de pago. ¡Gracias por elegirnos! 💐';
+const ESTMSG={'Pago confirmado':'Hola {cliente} 💳 Recibimos el pago de tu pedido {codigo}. ¡Gracias! Ya lo preparamos con mucho cariño.\nEstado: {link}','En preparación':'Hola {cliente} 💐 Tu pedido {codigo} se está preparando.\nEstado: {link}','En camino':'Hola {cliente} 🚚 Tu pedido {codigo} ya va en camino a {recibe}.\nEstado: {link}','Entregado':'Hola {cliente} 🎉 ¡Tu pedido {codigo} fue entregado! Gracias por confiar en Zona Click. Si te gustó, nos encantaría tu opinión 💕','Cancelado':'Hola {cliente}, tu pedido {codigo} fue cancelado. Escríbenos si tienes alguna duda.'};
+const msgFor=(O,e)=>{const tot=pTot(O),t=e==='Confirmado'?(cfg.confMsg||CONFDEF):e==='Nuevo'?'Hola {cliente} 🌸 Te escribimos de Zona Click por tu pedido {codigo}.\n{link}':(ESTMSG[e]||'Hola {cliente}, tu pedido {codigo} está: '+e+'.\n{link}');return t.replace(/\{cliente\}/g,String(O.cn||'').split(' ')[0]).replace(/\{codigo\}/g,O.c).replace(/\{total\}/g,O.e>0?usd(tot):usd(tot)+' + envío').replace(/\{recibe\}/g,O.rn||'').replace(/\{link\}/g,O.id?SITE_URL+'#p='+O.id:'')};
 const toFS=o=>{const d={...o};delete d.id;if(Array.isArray(d.i))d.i=JSON.stringify(d.i);for(const k in d)if(d[k]===undefined)delete d[k];return d};
 const fromFS=(d,id)=>{const o={...d};if(id)o.id=id;if(typeof o.i==='string'){try{o.i=JSON.parse(o.i)}catch(e){o.i=[]}}if(!Array.isArray(o.i))o.i=[];return o};
 const rid=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%a.length]).join('')};
@@ -1162,7 +1166,7 @@ function showRec(O,mine,adm){recO=O;const tot=O.i.filter(x=>!x[5]).reduce((a,x)=
   $('recBody').querySelectorAll('.rcin').forEach(cv=>{const z=O.i[+cv.dataset.k][4];drawRibbon(cv.getContext('2d'),{cx:400,cy:120,w:560,col:colOf(z.cinta,['#c82168'])[0],txt:z.frase,ang:0,bend:.07})});
   $('recBody').querySelectorAll('.rcard').forEach(cv=>{const z=O.i[+cv.dataset.k][4];drawCardCv(cv,{msg:z.msg,sty:z.sty||'clasica'})});
   $('recSend').hidden=!!adm;$('recSend').textContent=mine?'Enviar pedido a Zona Click por WhatsApp':'Escribir a Zona Click sobre este pedido';$('recSend').href=mine?$('cLink').href:waLink('Hola Zona Click, consulto por mi pedido '+O.c+(O.id?' '+SITE_URL+'#p='+O.id:''));
-  $('recWa').hidden=!adm||!wa;if(wa)$('recWa').href='https://wa.me/'+wa;
+  $('recWa').hidden=!adm||!wa;if(adm&&wa){const wl=e=>'https://api.whatsapp.com/send?phone='+wa+'&text='+encodeURIComponent(msgFor(O,e));$('recOk').href=wl('Confirmado');$('recWa').href=wl(O.est||'Nuevo')}else $('recOk').href='#';
   $('recCopy').hidden=!adm;$('recEdit').hidden=!adm;$('recOk').hidden=!(adm&&O.id&&(O.est||'Nuevo')==='Nuevo');
   if(!$('dRec').open)$('dRec').showModal();$('dRec').scrollTop=0}
 const optBtns=(id,list,key)=>{$(id).innerHTML=list.map(o=>`<button type="button" data-v="${esc(o)}" aria-pressed="${pers[key]===o}">${esc(o)}</button>`).join('')};
@@ -1332,7 +1336,7 @@ $('peDel').onclick=async()=>{const o=editPed;if(!o)return;if($('peDel').dataset.
   try{await db.doc('pedidos/'+(o.id||o.c)).delete();$('dPed').close();toast('Pedido eliminado')}catch(err){toast('No se pudo eliminar: '+(err.message||err))}finally{$('peDel').dataset.sure='';$('peDel').textContent='Eliminar'}};
 $('dPed').addEventListener('close',()=>{$('peDel').dataset.sure='';$('peDel').textContent='Eliminar'});
 $('recEdit').onclick=()=>{if(recO&&PED.find(x=>x.c===recO.c)){$('dRec').close();pedEdit(recO.c)}};
-$('recOk').onclick=async()=>{const o=recO&&(PED.find(x=>x.id===recO.id)||recO);if(!o)return;$('recOk').disabled=true;try{const n={...o,est:'Confirmado',confirmado:Date.now()};await pedSave(n);toast('Pedido '+o.c+' confirmado ✅');showRec(n,false,true)}catch(err){toast('No se pudo confirmar: '+(err.message||err))}$('recOk').disabled=false};
+$('recOk').onclick=async e=>{const o=recO&&(PED.find(x=>x.id===recO.id)||recO);if(!o||!waTo(o.ct))e.preventDefault();if(!o)return;try{const n={...o,est:'Confirmado',confirmado:Date.now()};await pedSave(n);toast('Pedido '+o.c+' confirmado ✅');showRec(n,false,true)}catch(err){toast('No se pudo confirmar: '+(err.message||err))}};
 try{drawPed()}catch(e){}
 let CLI=[],AV={},rFil='Próximos',cQ='',editCli=null;
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1450,9 +1454,9 @@ $('fTar').onsubmit=async e=>{e.preventDefault();drawK();
   const b=await new Promise(r=>$('kCv').toBlob(r,'image/png'));const name='tarjeta-'+($('kPara').value.trim()||'zona-click').toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'-')+'.png';
   try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Tarjeta descargada')}
   catch(err){toast('No se pudo descargar: '+(err.message||err))}};
-function fillCfg(){$('cWa').value=cfg.wa||'';$('cMsg').value=cfg.msg||'';$('cEnt').value=cfg.ent||'';$('cAnn').value=cfg.anuncio||'';$('cHT').value=cfg.heroT||'';$('cHS').value=cfg.heroS||'';$('cOcc').value=cfg.ocasion||'';$('cTon').value=cfg.tonosCat||DEFCFG.tonosCat;$('cCin').value=cfg.cintas||'';$('cFra').value=cfg.frases||'';$('cExt').value=cfg.extras||'';$('cZon').value=cfg.zonas||''}
+function fillCfg(){$('cWa').value=cfg.wa||'';$('cMsg').value=cfg.msg||'';$('cEnt').value=cfg.ent||'';$('cAnn').value=cfg.anuncio||'';$('cHT').value=cfg.heroT||'';$('cHS').value=cfg.heroS||'';$('cOcc').value=cfg.ocasion||'';$('cTon').value=cfg.tonosCat||DEFCFG.tonosCat;$('cCin').value=cfg.cintas||'';$('cFra').value=cfg.frases||'';$('cExt').value=cfg.extras||'';$('cZon').value=cfg.zonas||'';$('cConf').value=cfg.confMsg||CONFDEF}
 $('cfgF').onsubmit=async e=>{e.preventDefault();const b=$('cSave');b.disabled=true;
-  try{const d={wa:$('cWa').value.replace(/\D/g,''),msg:$('cMsg').value.trim()||DEFCFG.msg,ent:$('cEnt').value.trim()||DEFCFG.ent,anuncio:$('cAnn').value.trim(),heroT:$('cHT').value.trim()||DEFCFG.heroT,heroS:$('cHS').value.trim()||DEFCFG.heroS,ocasion:$('cOcc').value,heroImg:cfg.heroImg||'',tonosCat:$('cTon').value.trim()||DEFCFG.tonosCat,cintas:$('cCin').value.trim()||DEFCFG.cintas,frases:$('cFra').value.trim()||DEFCFG.frases,extras:$('cExt').value.trim(),zonas:$('cZon').value.trim(),extrasEjemplo:$('cExt').value.trim()===DEFCFG.extras};
+  try{const d={wa:$('cWa').value.replace(/\D/g,''),msg:$('cMsg').value.trim()||DEFCFG.msg,ent:$('cEnt').value.trim()||DEFCFG.ent,anuncio:$('cAnn').value.trim(),heroT:$('cHT').value.trim()||DEFCFG.heroT,heroS:$('cHS').value.trim()||DEFCFG.heroS,ocasion:$('cOcc').value,heroImg:cfg.heroImg||'',tonosCat:$('cTon').value.trim()||DEFCFG.tonosCat,cintas:$('cCin').value.trim()||DEFCFG.cintas,frases:$('cFra').value.trim()||DEFCFG.frases,extras:$('cExt').value.trim(),zonas:$('cZon').value.trim(),confMsg:$('cConf').value.trim()||CONFDEF,extrasEjemplo:$('cExt').value.trim()===DEFCFG.extras};
     const f=$('cImg').files[0];if(f){if(!assets)throw new Error('No hay permiso para subir fotos');d.heroImg=(await assets.upload(f)).id;$('cImg').value=''}
     await db.doc('config/tienda').set(d);toast('Guardado')}
   catch(err){toast('No se pudo guardar: '+(err.message||err))}b.disabled=false};
