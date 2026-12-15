@@ -548,7 +548,7 @@ main h2,section h2,#dDet h2,#dCart h2{font-family:var(--fun);font-weight:700;let
 <footer><div class="wrap cols">
   <div><b>Zona Click</b>Click que conecta, detalles que enamoran.<br><span id="foot">Entregas a domicilio en Santo Domingo, Ecuador.</span></div>
   <div><b>Horario</b>Todos los días, 8:00 a. m. a 9:00 p. m.<br>WhatsApp <span id="footWa">+593 96 860 2757</span></div>
-  <div><b>Síguenos</b>Instagram <a href="https://www.instagram.com/zona_click.sd/" target="_blank" rel="noopener">@zona_click.sd</a><br>Facebook: ZonaClick Floristería &amp; Tienda de Regalos</div>
+  <div><b>Síguenos</b>Instagram <a href="https://www.instagram.com/zona_click.sd/" target="_blank" rel="noopener">@zona_click.sd</a><br>Facebook: ZonaClick Floristería &amp; Tienda de Regalos<br><a href="./?app=admin#admin" style="opacity:.75;font-size:13px">🔒 Acceso administración</a></div>
 </div></footer>
 
 <div id="fab"><button id="cart">Mi pedido (0)</button><a id="fabwa" href="#" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a></div>
@@ -1495,6 +1495,7 @@ $('seedP').onclick=async()=>{const b=$('seedP');b.disabled=true;b.textContent='C
   catch(err){toast('No se pudo cargar: '+(err.message||err))}b.disabled=false;b.textContent='Cargar catálogo inicial'};
 (async()=>{
   db=fb;
+  setTimeout(()=>{if(!authReady){authReady=true;route()}},5000);
   if(!db){clearTimeout(timer);useSnap();return}
   if(auth)auth.onAuthStateChanged(async u=>{if(u&&await canAdmin()){authReady=true;startAdmin()}else{authReady=true;isAdmin=false;route()}});else authReady=true;
   db.collection('productos').onSnapshot(s=>{clearTimeout(timer);fsEmpty=s.empty;if(s.empty){$('seedBox').hidden=false;live=false;useSnap();return}$('seedBox').hidden=true;live=true;P=s.docs.map(d=>({id:d.id,...d.data()}));draw()},()=>{clearTimeout(timer);useSnap()});
