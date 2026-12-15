@@ -7,7 +7,7 @@
 <meta name="description" content="Ramos de flores frescas con tarjeta dedicatoria gratis y extras como chocolates, globos y peluches. Entregas a domicilio en Santo Domingo de los Tsáchilas, Ecuador.">
 <meta property="og:title" content="Zona Click · Click que conecta, detalles que enamoran">
 <meta property="og:description" content="Ramos de flores y regalos a domicilio en Santo Domingo. Personaliza tu ramo y haz tu pedido en segundos.">
-<meta property="og:image" content="img/m01.jpg">
+<meta property="og:image" content="https://zonaclick-sd.github.io/img/icon-192.png">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#c82168">
 <link rel="icon" href="img/logo-t.png">
@@ -542,7 +542,8 @@ body.adm .nav{justify-content:flex-end}
       <label>Frases sugeridas para la tarjeta<textarea id="cFra"></textarea></label>
       <label>Extras con precio<textarea id="cExt" style="min-height:120px"></textarea></label>
       <label>Zonas de envío (una por línea: Nombre | precio | sectores separados por coma)<textarea id="cZon" style="min-height:120px" placeholder="Zona urbana | 3 | Centro, La Cadena, Los Rosales&#10;Zona 2 | 4 | Sector A, Sector B"></textarea></label>
-      <label>Mensaje al cliente al confirmar el pedido (usa {cliente} {codigo} {total} {link})<textarea id="cConf" style="min-height:110px"></textarea></label>
+      <label>Mensaje al cliente al confirmar el pedido. Puedes usar {cliente} {codigo} {productos} {entrega} {recibe} {direccion} {envio} {total} {pago} {link}<textarea id="cConf" style="min-height:220px"></textarea></label>
+      <label>Datos para el pago (banco, tipo y número de cuenta, titular, cédula). Solo los ves tú y van en el mensaje de confirmación<textarea id="cPago" style="min-height:90px" placeholder="Banco Pichincha · Ahorros 2200000000 · Nombre Apellido · C.I. 0000000000"></textarea></label>
       <label>Texto de entrega (se muestra al pie)<input type="text" id="cEnt"></label>
       <div class="acts"><button class="pri" type="submit" id="cSave">Guardar</button></div>
     </form>
@@ -754,9 +755,17 @@ const canAdmin=async()=>{try{await fb.collection('avisos').limit(1).get();return
 let fb=null,auth=null;
 try{firebase.initializeApp(FBCFG);fb=firebase.firestore();try{fb.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}auth=firebase.auth()}catch(e){console.error(e);fb=null;auth=null}
 const SITE_URL=location.origin+location.pathname;
-const CONFDEF='Hola {cliente} 🌸 ¡Tu pedido {codigo} en Zona Click está confirmado! ✅\nTotal: {total}\nAquí puedes ver tu pedido y su estado: {link}\nPara reservarlo, envíanos por este chat el comprobante de pago. ¡Gracias por elegirnos! 💐';
-const ESTMSG={'Pago confirmado':'Hola {cliente} 💳 Recibimos el pago de tu pedido {codigo}. ¡Gracias! Ya lo preparamos con mucho cariño.\nEstado: {link}','En preparación':'Hola {cliente} 💐 Tu pedido {codigo} se está preparando.\nEstado: {link}','En camino':'Hola {cliente} 🚚 Tu pedido {codigo} ya va en camino a {recibe}.\nEstado: {link}','Entregado':'Hola {cliente} 🎉 ¡Tu pedido {codigo} fue entregado! Gracias por confiar en Zona Click. Si te gustó, nos encantaría tu opinión 💕','Cancelado':'Hola {cliente}, tu pedido {codigo} fue cancelado. Escríbenos si tienes alguna duda.'};
-const msgFor=(O,e)=>{const tot=pTot(O),t=e==='Confirmado'?(cfg.confMsg||CONFDEF):e==='Nuevo'?'Hola {cliente} 🌸 Te escribimos de Zona Click por tu pedido {codigo}.\n{link}':(ESTMSG[e]||'Hola {cliente}, tu pedido {codigo} está: '+e+'.\n{link}');return t.replace(/\{cliente\}/g,String(O.cn||'').split(' ')[0]).replace(/\{codigo\}/g,O.c).replace(/\{total\}/g,O.e>0?usd(tot):usd(tot)+' + envío').replace(/\{recibe\}/g,O.rn||'').replace(/\{link\}/g,O.id?SITE_URL+'#p='+O.id:'')};
+const CONFDEF='🌸 *¡Pedido confirmado!* ✅\nHola {cliente}, gracias por elegir *Zona Click* 💐\n\n🧾 *Pedido {codigo}*\n{productos}\n\n📅 *Entrega:* {entrega}\n🎯 *Para:* {recibe}\n🏠 {direccion}\n🚚 *Envío:* {envio}\n💰 *Total a pagar: {total}*\n\n💳 *Para reservar tu pedido:*\n{pago}\nEnvíanos la foto del comprobante por este chat 📸\n\n🔎 Sigue tu pedido aquí:\n{link}';
+const ESTMSG={'Pago confirmado':'💳 *¡Pago recibido!* Gracias, {cliente}.\nTu pedido *{codigo}* ya está reservado y lo preparamos con mucho cariño 💐\n\n🔎 Estado: {link}',
+ 'En preparación':'💐 *Tu pedido se está preparando*\nHola {cliente}, estamos armando tu pedido *{codigo}* para {recibe}.\n📅 Entrega: {entrega}\n\n🔎 Estado: {link}',
+ 'En camino':'🚚 *¡Tu pedido va en camino!*\nHola {cliente}, el pedido *{codigo}* ya salió hacia {recibe}.\n🏠 {direccion}\n\n🔎 Estado: {link}',
+ 'Entregado':'🎉 *¡Pedido entregado!*\nHola {cliente}, tu pedido *{codigo}* ya llegó a {recibe}. Gracias por confiar en *Zona Click* 💕\nSi te gustó, nos encantaría que nos cuentes tu experiencia 🌸',
+ 'Cancelado':'Hola {cliente}, tu pedido *{codigo}* fue cancelado. Si tienes alguna duda, escríbenos por aquí y con gusto te ayudamos 🌸'};
+const PAGODEF='Te enviamos los datos de transferencia en un momento.';
+const itemsTxt=O=>(O.i||[]).filter(x=>!x[5]).map(([id,nom,n,pr,z])=>{z=z||{};let t='• '+(n|0)+' × '+nom+(z.ver&&VERS[z.ver]?' ('+VERS[z.ver].n+')':'');for(const e of (z.ex||[]))t+='\n   + '+((e[2]|0)>1?(e[2]|0)+' × ':'')+e[0];if(z.msg)t+='\n   💌 Con tarjeta dedicatoria';return t}).join('\n')||'• (sin productos)';
+const msgFor=(O,e)=>{const tot=pTot(O),t=e==='Confirmado'?(cfg.confMsg2||CONFDEF):e==='Nuevo'?'Hola {cliente} 🌸 Te escribimos de *Zona Click* por tu pedido *{codigo}*.\n🔎 {link}':(ESTMSG[e]||'Hola {cliente}, tu pedido *{codigo}* está: '+e+'.\n🔎 {link}');
+  const V={cliente:String(O.cn||'').split(' ')[0],codigo:O.c,total:O.e>0?usd(tot):usd(tot)+' + envío',recibe:O.rn||'',productos:itemsTxt(O),entrega:fecTxt(O.f)+(O.h?' · '+O.h+' (aprox.)':''),direccion:O.d||'',envio:O.e>0?usd(O.e):O.tv?'en vehículo, por confirmar':'por confirmar',pago:(AV&&AV._pago&&AV._pago.t)||PAGODEF,link:O.id?SITE_URL+'#p='+O.id:''};
+  return t.replace(/\{(\w+)\}/g,(m,k)=>k in V?V[k]:m)};
 const toFS=o=>{const d={...o};delete d.id;if(Array.isArray(d.i))d.i=JSON.stringify(d.i);for(const k in d)if(d[k]===undefined)delete d[k];return d};
 const fromFS=(d,id)=>{const o={...d};if(id)o.id=id;if(typeof o.i==='string'){try{o.i=JSON.parse(o.i)}catch(e){o.i=[]}}if(!Array.isArray(o.i))o.i=[];return o};
 const rid=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%a.length]).join('')};
@@ -1128,7 +1137,7 @@ async function packO(O){const b=new TextEncoder().encode(JSON.stringify(O));
 async function unpackO(h){const m=/^r-([zn])([a-z2-7]+)$/.exec(h);if(!m)return null;let b=b32d(m[2]);
   if(m[1]==='z')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   const O=JSON.parse(new TextDecoder().decode(b));if(!O||!Array.isArray(O.i))return null;return O}
-function shortText(O,url){const tot=oTot(O)-(+O.des||0);return `🌸 Nuevo pedido ${O.c}\n👤 ${O.cn} · ${O.e>0?usd(tot+O.e):usd(tot)+' + envío'}\n🧾 Ver pedido: ${url}`}
+function shortText(O,url){const tot=oTot(O)-(+O.des||0);return `🌸 *Nuevo pedido ${O.c}*\n👤 ${O.cn} · ${O.e>0?usd(tot+O.e):usd(tot)+' + envío'}\n🧾 Ver pedido: ${url}`}
 function fullText(O){const L='━━━━━━━━━━━━━━';let t=`🌸 *PEDIDO · Zona Click* 🌸\nPedido ${O.c}\n${L}\n`;
   O.i.forEach(([id,nom,n,pr,z,rm],k)=>{if(rm)return;const ex=z.ex||[],exT=ex.reduce((a,e)=>a+e[1]*(e[2]||1),0);
     t+=`\n🛍️ *${O.i.length>1?'PRODUCTO '+(k+1)+': ':''}${nom}*\n`;if(z.ver&&VERS[z.ver])t+=`• Tamaño: ${VERS[z.ver].n}\n`;t+=`• Cantidad: ${n}\n`;
@@ -1455,11 +1464,11 @@ $('fTar').onsubmit=async e=>{e.preventDefault();drawK();
   const b=await new Promise(r=>$('kCv').toBlob(r,'image/png'));const name='tarjeta-'+($('kPara').value.trim()||'zona-click').toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'-')+'.png';
   try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Tarjeta descargada')}
   catch(err){toast('No se pudo descargar: '+(err.message||err))}};
-function fillCfg(){$('cWa').value=cfg.wa||'';$('cMsg').value=cfg.msg||'';$('cEnt').value=cfg.ent||'';$('cAnn').value=cfg.anuncio||'';$('cHT').value=cfg.heroT||'';$('cHS').value=cfg.heroS||'';$('cOcc').value=cfg.ocasion||'';$('cTon').value=cfg.tonosCat||DEFCFG.tonosCat;$('cCin').value=cfg.cintas||'';$('cFra').value=cfg.frases||'';$('cExt').value=cfg.extras||'';$('cZon').value=cfg.zonas||'';$('cConf').value=cfg.confMsg||CONFDEF}
+function fillCfg(){$('cWa').value=cfg.wa||'';$('cMsg').value=cfg.msg||'';$('cEnt').value=cfg.ent||'';$('cAnn').value=cfg.anuncio||'';$('cHT').value=cfg.heroT||'';$('cHS').value=cfg.heroS||'';$('cOcc').value=cfg.ocasion||'';$('cTon').value=cfg.tonosCat||DEFCFG.tonosCat;$('cCin').value=cfg.cintas||'';$('cFra').value=cfg.frases||'';$('cExt').value=cfg.extras||'';$('cZon').value=cfg.zonas||'';$('cConf').value=cfg.confMsg2||CONFDEF;$('cPago').value=(AV._pago&&AV._pago.t)||''}
 $('cfgF').onsubmit=async e=>{e.preventDefault();const b=$('cSave');b.disabled=true;
-  try{const d={wa:$('cWa').value.replace(/\D/g,''),msg:$('cMsg').value.trim()||DEFCFG.msg,ent:$('cEnt').value.trim()||DEFCFG.ent,anuncio:$('cAnn').value.trim(),heroT:$('cHT').value.trim()||DEFCFG.heroT,heroS:$('cHS').value.trim()||DEFCFG.heroS,ocasion:$('cOcc').value,heroImg:cfg.heroImg||'',tonosCat:$('cTon').value.trim()||DEFCFG.tonosCat,cintas:$('cCin').value.trim()||DEFCFG.cintas,frases:$('cFra').value.trim()||DEFCFG.frases,extras:$('cExt').value.trim(),zonas:$('cZon').value.trim(),confMsg:$('cConf').value.trim()||CONFDEF,extrasEjemplo:$('cExt').value.trim()===DEFCFG.extras};
+  try{const d={wa:$('cWa').value.replace(/\D/g,''),msg:$('cMsg').value.trim()||DEFCFG.msg,ent:$('cEnt').value.trim()||DEFCFG.ent,anuncio:$('cAnn').value.trim(),heroT:$('cHT').value.trim()||DEFCFG.heroT,heroS:$('cHS').value.trim()||DEFCFG.heroS,ocasion:$('cOcc').value,heroImg:cfg.heroImg||'',tonosCat:$('cTon').value.trim()||DEFCFG.tonosCat,cintas:$('cCin').value.trim()||DEFCFG.cintas,frases:$('cFra').value.trim()||DEFCFG.frases,extras:$('cExt').value.trim(),zonas:$('cZon').value.trim(),confMsg2:$('cConf').value.trim()||CONFDEF,extrasEjemplo:$('cExt').value.trim()===DEFCFG.extras};
     const f=$('cImg').files[0];if(f){if(!assets)throw new Error('No hay permiso para subir fotos');d.heroImg=(await assets.upload(f)).id;$('cImg').value=''}
-    await db.doc('config/tienda').set(d);toast('Guardado')}
+    await db.doc('config/tienda').set(d);await db.doc('avisos/_pago').set({t:$('cPago').value.trim()});toast('Guardado')}
   catch(err){toast('No se pudo guardar: '+(err.message||err))}b.disabled=false};
 
 // ---- datos
@@ -1483,7 +1492,7 @@ function startAdmin(){if(admSubs.length)return;isAdmin=true;assets={upload:async
     if(!first)for(const ch of s.docChanges())if(ch.type==='added'&&!ch.doc.metadata.hasPendingWrites){const o=fromFS(ch.doc.data(),ch.doc.id);if((o.est||'Nuevo')==='Nuevo')newOrderAlert(o)}
     first=false;const nn=PED.filter(o=>(o.est||'Nuevo')==='Nuevo').length;$('pedN').hidden=!nn;$('pedN').textContent=nn;drawPed();drawRec();drawCli()},e=>{toast('No se pudieron leer los pedidos: '+(e.message||e))}));
   admSubs.push(db.collection('clientes').onSnapshot(s=>{CLI=s.docs.map(d=>({...d.data(),id:d.id}));drawRec();drawCli()},()=>{}));
-  admSubs.push(db.collection('avisos').onSnapshot(s=>{AV={};for(const d of s.docs)AV[d.id]=d.data();drawRec()},()=>{}));
+  admSubs.push(db.collection('avisos').onSnapshot(s=>{AV={};for(const d of s.docs)AV[d.id]=d.data();if(document.activeElement!==$('cPago'))$('cPago').value=(AV._pago&&AV._pago.t)||'';drawRec()},()=>{}));
   fillCfg();drawAdmin();drawRes();route()}
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('lgGo').disabled=true;$('lgMsg').textContent='Entrando…';
   try{try{const C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)());C.resume()}catch(e){}
