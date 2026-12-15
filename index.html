@@ -1310,16 +1310,17 @@ const pTot=o=>{const it=(o.i||[]).filter(x=>!x[5]).reduce((a,x)=>a+(+x[2]||0)*(+
 const estCol=e=>(EST.find(x=>x[0]===e)||EST[0])[1];
 const hoyStr=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
 function drawPed(){if(!$('pList'))return;const hoy=hoyStr(),act=PED.filter(o=>!['Entregado','Cancelado'].includes(o.est||'Nuevo'));
-  $('pKpi').innerHTML=[['Nuevos',PED.filter(o=>(o.est||'Nuevo')==='Nuevo').length],['Para hoy',act.filter(o=>o.f===hoy).length],['Activos',act.length],['Por cobrar',usd(act.filter(o=>o.pag!=='Pagado').reduce((a,o)=>a+pTot(o),0))],['Vendido (entregados)',usd(PED.filter(o=>o.est==='Entregado').reduce((a,o)=>a+pTot(o),0))]].map(k=>`<div class="kpi">${esc(k[0])}<b>${esc(k[1])}</b></div>`).join('');
+  $('pKpi').innerHTML=[['Nuevos',PED.filter(o=>(o.est||'Nuevo')==='Nuevo').length],['Para hoy',act.filter(o=>o.f===hoy).length],['Activos',act.length],['Por cobrar',usd(act.filter(o=>pg(o)!=='Pagado').reduce((a,o)=>a+pTot(o),0))],['Cobrado',usd(PED.filter(o=>o.est!=='Cancelado'&&pg(o)==='Pagado').reduce((a,o)=>a+pTot(o),0))],['Vendido (entregados)',usd(PED.filter(o=>o.est==='Entregado').reduce((a,o)=>a+pTot(o),0))]].map(k=>`<div class="kpi">${esc(k[0])}<b>${esc(k[1])}</b></div>`).join('');
   const F=['Activos','Para hoy','Todos',...EST.map(e=>e[0])];$('pFil').innerHTML=F.map(f=>`<button type="button" data-pf="${esc(f)}" aria-pressed="${pFil===f}">${esc(f)}</button>`).join('');
   const q=nrm(pQ);let L=PED.filter(o=>pFil==='Todos'||(pFil==='Activos'?act.includes(o):pFil==='Para hoy'?(o.f===hoy&&act.includes(o)):(o.est||'Nuevo')===pFil));
   if(q)L=L.filter(o=>nrm([o.c,o.cn,o.rn,o.d,o.ct].join(' ')).includes(q));
   L.sort((a,b)=>(a.f||'9').localeCompare(b.f||'9')||String(a.h).localeCompare(String(b.h))||(b.t-a.t));
   $('pList').innerHTML=L.length?L.map(o=>{const e=o.est||'Nuevo',wa=waTo(o.ct);return `<article class="pcard" style="--ec:${estCol(e)}"><div class="ptop"><b class="pcod">${esc(o.c)}</b><select data-pe="${esc(o.c)}" aria-label="Estado">${EST.map(x=>`<option ${x[0]===e?'selected':''}>${x[0]}</option>`).join('')}</select></div>
     <div class="pmid"><span>📅 <b>${esc(fecTxt(o.f))}</b> · ${esc(o.h||'')}</span><span>👤 ${esc(o.cn||'')} · 🎯 ${esc(o.rn||'')}</span><span>🛍️ ${esc((o.i||[]).filter(x=>!x[5]).map(x=>x[2]+' × '+x[1]).join(', '))}</span><span>🏠 ${esc(o.d||'')}</span></div>
-    <div class="pbot"><b class="ptot">${usd(pTot(o))}</b><span class="ppag ${o.pag==='Pagado'?'ok':''}">${esc(o.pag||'Pendiente')}</span>${o.no?'<span class="pno">📝 '+esc(o.no)+'</span>':''}
+    <div class="pbot"><b class="ptot">${usd(pTot(o))}</b><span class="ppag ${pg(o)==='Pagado'?'ok':''}">${esc(pg(o))}</span>${o.no?'<span class="pno">📝 '+esc(o.no)+'</span>':''}
     <span class="pbtn"><button type="button" class="sec" data-pv="${esc(o.c)}">Ver recibo</button><button type="button" class="sec" data-pedit="${esc(o.c)}">Editar</button>${wa?`<a class="wa" href="https://api.whatsapp.com/send?phone=${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}</span></div></article>`}).join(''):'<p class="note">No hay pedidos aquí todavía. Pega un pedido de WhatsApp en «Agregar pedido».</p>'}
-const pedSave=async(o)=>{if(!db)throw new Error('Sin conexión a la base');await db.doc('pedidos/'+(o.id||o.c)).set(toFS(o))};
+const PAGEST=['Pago confirmado','Entregado'];const pg=o=>{const p=o.pag||'Pendiente';return p==='Pendiente'&&PAGEST.includes(o.est)?'Pagado':p};
+const pedSave=async(o)=>{if(!db)throw new Error('Sin conexión a la base');o={...o,pag:pg(o)};await db.doc('pedidos/'+(o.id||o.c)).set(toFS(o))};
 const openPed=async code=>{try{const O=await unpackO(code);if(!O)throw 0;const ex=PED.find(x=>x.c===O.c);const o=ex||{...O,k:code,est:'Nuevo',pag:'Pendiente',creado:Date.now()};
     if(!ex){try{await pedSave(o);toast('Pedido '+O.c+' guardado')}catch(e){toast('No se pudo guardar: '+(e.message||e))}}else toast('Ese pedido ya estaba en tu lista');showRec(o,false,true);$('pedIn').value=''}catch(e){toast('No encontré un pedido válido en ese texto. Copia el mensaje completo.')}};
 $('pedGo').onclick=()=>{const m=/r-[zn][a-z2-7]{8,}/.exec($('pedIn').value.replace(/\s+/g,''));if(!m){toast('No encontré el link del pedido en ese texto');return}openPed(m[0])};
@@ -1327,11 +1328,11 @@ $('pFil').onclick=e=>{const b=e.target.closest('[data-pf]');if(b){pFil=b.dataset
 $('pQ').oninput=e=>{pQ=e.target.value;drawPed()};
 $('pList').addEventListener('change',async e=>{const sel=e.target.closest('[data-pe]');if(!sel)return;const o=PED.find(x=>x.c===sel.dataset.pe);if(!o)return;try{await pedSave({...o,est:sel.value});toast(o.c+': '+sel.value)}catch(err){toast('No se pudo guardar: '+(err.message||err))}});
 $('pList').addEventListener('click',e=>{const v=e.target.closest('[data-pv]'),ed=e.target.closest('[data-pedit]');if(v){const o=PED.find(x=>x.c===v.dataset.pv);if(o)showRec(o,false,true)}else if(ed)pedEdit(ed.dataset.pedit)});
-$('peEst').innerHTML=EST.map(x=>`<option>${x[0]}</option>`).join('');
+$('peEst').innerHTML=EST.map(x=>`<option>${x[0]}</option>`).join('');$('peEst').addEventListener('change',()=>{if(PAGEST.includes($('peEst').value)&&$('pePag').value==='Pendiente')$('pePag').value='Pagado'});
 function peTotUpd(){const it=[...$('peItems').querySelectorAll('.pei')].filter(r=>!r.querySelector('[data-k=x]').checked).reduce((a,r)=>a+(+r.querySelector('[data-k=n]').value||0)*(+r.querySelector('[data-k=p]').value||0),0);
   $('peTot').innerHTML=`Productos ${usd(it)} + envío ${usd(+$('peEnv').value||0)} − descuento ${usd(+$('peDes').value||0)} = <b>${usd(Math.max(0,it+(+$('peEnv').value||0)-(+$('peDes').value||0)))}</b>`}
 function pedEdit(c){const o=PED.find(x=>x.c===c);if(!o)return;editPed=o;$('peT').textContent='Editar pedido '+o.c;
-  $('peEst').value=o.est||'Nuevo';$('pePag').value=o.pag||'Pendiente';$('peMet').value=o.met||'';$('peEnv').value=o.e>0?o.e:'';$('peDes').value=o.des||'';
+  $('peEst').value=o.est||'Nuevo';$('pePag').value=pg(o);$('peMet').value=o.met||'';$('peEnv').value=o.e>0?o.e:'';$('peDes').value=o.des||'';
   $('peItems').innerHTML=(o.i||[]).map((x,i)=>`<div class="pei" data-i="${i}"><b>${esc(x[1])}</b><label>Cant.<input data-k="n" type="number" min="1" step="1" value="${+x[2]||1}"></label><label>Precio c/u<input data-k="p" type="number" min="0" step="0.01" value="${+x[3]||0}"></label><label class="chk"><input data-k="x" type="checkbox" ${x[5]?'checked':''}> Quitar</label></div>`).join('');
   $('peCn').value=o.cn||'';$('peCt').value=o.ct||'';$('peRn').value=o.rn||'';$('peRt').value=o.rt||'';$('peF').value=o.f||'';$('peH').value=o.h||'';$('peD').value=o.d||'';$('peM').value=o.m||'';$('peNo').value=o.no||'';$('peRf').value=o.rf||'';$('peRm').value=o.rm||'';
   peTotUpd();$('dPed').showModal()}
