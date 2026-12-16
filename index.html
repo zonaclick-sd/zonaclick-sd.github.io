@@ -582,9 +582,9 @@ body.adm .nav{justify-content:flex-end}
     <label>Frase impresa en la cinta (máximo 5 palabras)<input type="text" id="cFr" maxlength="40" placeholder="Ej.: Te amo, mamá"></label>
     <div class="tcard"><div id="cFrPv" aria-live="polite" style="background:linear-gradient(180deg,#fff,#fbf3f8);border-radius:10px;box-shadow:0 12px 30px -12px rgba(37,33,44,.45);padding:10px 6px"></div><span class="note" id="cFrN">0/5 palabras · así se imprimirá en tu cinta</span></div></div>
   <div class="stp"><h3><i>3</i>Tarjeta dedicatoria (gratis)</h3>
-    <div class="opts" id="oFrase"></div>
+    <div class="opts" id="oFrase" hidden style="display:none"></div>
     <div class="f2" hidden><input type="hidden" id="tPara"><input type="hidden" id="tDe"></div>
-    <label>Mensaje de la tarjeta<textarea id="tMsg" maxlength="260"></textarea></label>
+    <label>Escribe el mensaje de tu tarjeta<textarea id="tMsg" maxlength="260" placeholder="Ej.: Feliz cumpleaños, mi amor. Te quiero mucho 💕"></textarea></label>
     <label>Diseño de la tarjeta<select id="tSty"></select></label>
     <div class="tcard"><canvas id="cardCv" width="1200" height="840" aria-label="Vista previa de la tarjeta impresa"></canvas><span class="note">Así se imprimirá tu tarjeta (10 × 7 cm).</span></div></div>
   <div class="stp"><h3><i>4</i>Agrega extras</h3><p class="note" style="margin:-4px 0 10px">¿Te gustaría sumar chocolates, un peluche o un globo? Cada extra se suma al total.</p><div id="oEx" style="display:grid;gap:8px"></div>
